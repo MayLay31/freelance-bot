@@ -31,7 +31,12 @@ async def create_application(
         deadline=form.deadline,
         extra=form.extra,
     )
-    logger.info("Заявка создана: public_id={} user_id={}", public_id, tg_user_id)
+    logger.info(
+        "Заявка создана: id={} public_id={} user_id={}",
+        application.id,
+        public_id,
+        tg_user_id,
+    )
     return application
 
 

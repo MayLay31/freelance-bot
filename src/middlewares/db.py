@@ -29,5 +29,7 @@ class DbSessionMiddleware(BaseMiddleware):
         """Обернуть обработку одного апдейта в сессию БД."""
         async with async_session_factory() as session:
             data["repo"] = SQLiteApplicationRepository(session)
-            logger.info("Сессия БД открыта, репозиторий внедрён в data")
+            # DEBUG: инфраструктурный лог на КАЖДЫЙ апдейт — в INFO он шумит,
+            # включать точечно при отладке (LOG_LEVEL=DEBUG).
+            logger.debug("Сессия БД открыта, репозиторий внедрён в data")
             return await handler(event, data)

@@ -64,8 +64,12 @@ class SQLiteApplicationRepository(ApplicationRepository):
         )
         self._session.add(application)
         await self._session.commit()
-        logger.info(
-            "Заявка создана: id={} public_id={}", application.id, application.public_id
+        # DEBUG: бизнес-событие «заявка создана» со всеми деталями логирует
+        # сервис (INFO); здесь — только низкоуровневый след записи в БД.
+        logger.debug(
+            "Заявка сохранена в БД: id={} public_id={}",
+            application.id,
+            application.public_id,
         )
         return application
 

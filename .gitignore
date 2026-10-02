@@ -21,6 +21,7 @@ data/*.db
 data/*.xlsx
 logs/*.log
 logs/*.log.*
+terminal_output.md
 
 # IDE
 .idea/
