@@ -79,6 +79,7 @@ class FormMessages(BaseModel):
     submit: str
     thanks: str
     cancelled: str
+    empty: str
 
 
 class AdminMessages(BaseModel):

@@ -4,6 +4,7 @@ import asyncio
 from aiogram import Bot, Dispatcher
 
 from config.settings import settings
+from src.handlers import client as client_handlers
 from src.handlers import common as common_handlers
 from src.middlewares.db import DbSessionMiddleware
 from src.utils.logger import logger
@@ -18,6 +19,7 @@ def create_dispatcher() -> Dispatcher:
 
     # Роутеры
     dispatcher.include_router(common_handlers.router)
+    dispatcher.include_router(client_handlers.router)
 
     logger.info("Dispatcher собран: роутеров={}", len(dispatcher.sub_routers))
     return dispatcher
