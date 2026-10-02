@@ -1,17 +1,40 @@
-"""Точка входа. Пока заглушка — проверяем, что каркас, конфиг и логгер работают."""
+"""Точка входа: собираем Bot, Dispatcher, роутеры и запускаем long polling."""
+import asyncio
+
+from aiogram import Bot, Dispatcher
+
 from config.settings import settings
+from src.handlers import common as common_handlers
+from src.middlewares.db import DbSessionMiddleware
 from src.utils.logger import logger
 
 
-def main() -> None:
-    """Запуск бота (пока только проверка каркаса)."""
-    logger.info("Bot skeleton is starting...")
-    logger.info("DB path: {}", settings.db_path)
-    logger.info("Excel path: {}", settings.excel_path)
-    logger.info("Admin TG ID: {}", settings.admin_tg_id)
-    logger.info("Log level: {}", settings.log_level)
-    logger.info("Bot skeleton ok")
+def create_dispatcher() -> Dispatcher:
+    """Собрать Dispatcher: подключить мидлвари и зарегистрировать роутеры."""
+    dispatcher = Dispatcher()
+
+    # На каждый апдейт открываем сессию БД и кладём репозиторий в data
+    dispatcher.update.outer_middleware(DbSessionMiddleware())
+
+    # Роутеры
+    dispatcher.include_router(common_handlers.router)
+
+    logger.info("Dispatcher собран: роутеров={}", len(dispatcher.sub_routers))
+    return dispatcher
+
+
+async def main() -> None:
+    """Запустить бота в режиме long polling."""
+    bot = Bot(token=settings.bot_token)
+    dispatcher = create_dispatcher()
+
+    logger.info("Бот запускается (long polling)")
+    try:
+        await dispatcher.start_polling(bot)
+    finally:
+        await bot.session.close()
+        logger.info("Бот остановлен")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
