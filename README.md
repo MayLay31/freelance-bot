@@ -22,3 +22,10 @@ Telegram-бот-менеджер заявок для фрилансера.
 
 ```bash
 docker compose up --build -d
+```
+
+Логи:
+
+```bash
+docker compose logs -f
+```

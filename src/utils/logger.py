@@ -12,6 +12,11 @@ def _setup_logger() -> None:
     # Убираем дефолтный хендлер loguru
     logger.remove()
 
+    # Windows-консоль по умолчанию в cp1252 и падает на кириллице —
+    # переводим stdout в UTF-8. В Docker/Linux это no-op.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+
     log_format = (
         "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
         "<level>{level: <8}</level> | "

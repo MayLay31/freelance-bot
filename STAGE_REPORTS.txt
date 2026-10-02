@@ -1,0 +1,224 @@
+================================================================================
+ОТЧЁТЫ ПО ЭТАПАМ РАЗРАБОТКИ — freelance-bot
+================================================================================
+
+Назначение: журнал отчётов по каждому этапу плана из PROJECT_SPEC.md (раздел 13).
+Правило ведения: новые отчёты добавляются В КОНЕЦ файла, предыдущие не меняются.
+Источник правды — PROJECT_SPEC.md. Если код противоречит спеке — правится код.
+
+Формат статусов:
+  OK            — выполнено и проверено
+  ЧАСТИЧНО      — выполнено с расхождениями/ограничениями
+  НЕ ВЫПОЛНЕНО  — не сделано
+  НЕ ПРОВЕРЕНО  — не удалось проверить в текущем окружении
+
+
+================================================================================
+ЭТАП 0 — КАРКАС
+================================================================================
+Статус в спеке: "OK (готово)" — проведён аудит соответствия.
+Дата отчёта: 2026-10-02
+
+ЧТО ТРЕБУЕТ СПЕКА
+  Файлы: .gitignore, .env.example, requirements.txt, Dockerfile,
+         docker-compose.yml, config/settings.py, utils/logger.py,
+         src/main.py (заглушка), README.md, пустые папки.
+  Проверки: "pip install -r requirements.txt" проходит;
+            "python -m src.main" пишет 5 строк лога;
+            "docker compose up --build" собирается.
+
+СТАТУС ФАЙЛОВ
+  .gitignore .............. OK    секреты, data/*.db, logs/*.log, IDE — как надо
+  .env.example ............ OK    все переменные из раздела 10
+  requirements.txt ........ OK    версии 1:1 со спекой
+  Dockerfile .............. OK    python:3.12-slim, ENV, зависимости до кода, CMD
+  docker-compose.yml ...... OK    сервис bot, restart, env_file, volumes
+  config/settings.py ...... OK    pydantic-settings, поля из раздела 10
+  src/utils/logger.py ..... OK    loguru: stdout + файл, ротация 10 MB x 5, enqueue
+  src/main.py ............. OK    заглушка, импортирует settings + logger
+  README.md ............... ЧАСТИЧНО  был не закрыт код-блок (исправлено)
+  Пустые папки ............ НЕ ВЫПОЛНЕНО  не было папок слоёв из раздела 5.2
+
+РЕЗУЛЬТАТ ПРОВЕРОК
+  1. Зависимости .......... OK
+     Python 3.12.10; aiogram 3.15.0, SQLAlchemy 2.0.36, aiosqlite 0.20.0,
+     alembic 1.14.0, pydantic 2.9.2, pydantic-settings 2.7.0, loguru 0.7.3,
+     openpyxl 3.1.5, PyYAML 6.0.2.
+  2. python -m src.main .... ЧАСТИЧНО
+     Запускается, пишет лог в формате «время | уровень | модуль:функция:строка |
+     сообщение» и в stdout, и в logs/bot.log. Но пишет 6 строк, а спека говорит
+     про 5.
+  3. docker compose up ..... НЕ ПРОВЕРЕНО
+     Docker в текущем окружении не установлен. Dockerfile и docker-compose.yml
+     сверены со спекой (раздел 12) вручную — корректны.
+
+НАЙДЕННЫЕ РАСХОЖДЕНИЯ
+  1. Не было пустых папок слоёв из раздела 5.2 (handlers, keyboards, states,
+     services, repositories, integrations, middlewares, filters).
+  2. src/main.py пишет 6 строк лога вместо 5 (мелочь).
+  3. README.md: не закрыт код-блок в конце файла.
+
+ВЫПОЛНЕННЫЕ ПРАВКИ (решение владельца: привести Этап 0 к спеке)
+  - Созданы 8 пустых папок слоёв с .gitkeep:
+    src/handlers, src/keyboards, src/states, src/services,
+    src/repositories, src/integrations, src/middlewares, src/filters.
+  - README.md: закрыт код-блок, добавлен блок про логи (docker compose logs -f).
+
+ПРОВЕРКА ПОСЛЕ ПРАВОК
+  - Все 8 папок на месте, в каждой .gitkeep -> структура попадёт в git.
+  - python -m src.main по-прежнему запускается без ошибок.
+
+ОСТАЛОСЬ НА ЗАМЕТКУ
+  - 6 строк лога против 5 в спеке — не трогали (вне выбранного варианта).
+  - __init__.py в новых папках не создавались: добавятся вместе с модулями
+    на соответствующих этапах.
+  - Локальная проверка docker compose не выполнена (нет Docker).
+
+
+================================================================================
+ЭТАП 1 — БД И МОДЕЛЬ
+================================================================================
+Статус: ВЫПОЛНЕНО.
+Дата отчёта: 2026-10-02
+
+ЧТО ТРЕБУЕТ СПЕКА (раздел 13)
+  1. repositories/models.py — SQLAlchemy-модель Application.
+  2. Alembic: alembic init, env.py под async-движок и наш settings.db_path.
+  3. Первая миграция — таблица applications.
+  4. repositories/base.py — абстрактный интерфейс: create, get_by_id, list,
+     update_status, get_all.
+  5. repositories/sqlite.py — реализация на SQLAlchemy async.
+  6. middlewares/db.py — прокидывание доступа к БД в хендлеры.
+  Проверка: миграция создаёт таблицу; маленький скрипт создаёт/читает/обновляет
+  заявку.
+
+СОЗДАННЫЕ/ИЗМЕНЁННЫЕ ФАЙЛЫ
+  src/repositories/models.py ....... Base (DeclarativeBase) + модель Application
+                                     (13 колонок, unique по public_id,
+                                     индексы tg_user_id, status, created_at)
+  src/repositories/base.py ......... ApplicationRepository (ABC): create,
+                                     get_by_id, list, update_status, get_all
+  src/repositories/sqlite.py ....... async-движок, async_sessionmaker
+                                     (expire_on_commit=False),
+                                     SQLiteApplicationRepository
+  src/repositories/__init__.py ..... маркер пакета
+  src/middlewares/db.py ............ DbSessionMiddleware
+  src/middlewares/__init__.py ...... маркер пакета
+  alembic.ini ...................... конфиг Alembic (URL задаётся в env.py)
+  alembic/env.py ................... async-движок, settings.db_path,
+                                     render_as_batch=True
+  alembic/versions/d564fee47b5b_create_applications_table.py — первая миграция
+  Удалены .gitkeep из src/repositories и src/middlewares (заменены модулями).
+
+РЕЗУЛЬТАТ ПРОВЕРОК
+  1. alembic upgrade head ..... OK
+     "alembic current" -> d564fee47b5b (head); создан файл data/applications.db.
+  2. Схема таблицы ............ OK
+     Колонки: id INTEGER PK, public_id TEXT NOT NULL UNIQUE,
+     created_at DATETIME NOT NULL, tg_user_id BIGINT NOT NULL,
+     tg_username TEXT NULL, name/contact/description TEXT NOT NULL,
+     tech_spec/budget/deadline/extra TEXT NULL, status TEXT NOT NULL.
+     Индексы: ix_applications_created_at, ix_applications_status,
+     ix_applications_tg_user_id (+ autoindex по unique public_id).
+  3. Скрипт create/read/update  OK
+     CREATE -> id=1, public_id=20261002-001, status=new, created_at в UTC;
+     READ -> найдена; UPDATE -> status=in_progress; LIST и GET_ALL работают.
+  4. Импорты модулей .......... OK
+  5. Временный проверочный скрипт удалён; БД оставлена чистой и мигрированной.
+
+ПРИНЯТЫЕ РЕШЕНИЯ / ОТКЛОНЕНИЯ (требуют подтверждения владельца)
+  1. middlewares/db.py внедряет РЕПОЗИТОРИЙ (data["repo"]), а не «сырую» сессию,
+     как сказано в спеке. Сделано сознательно ради правила №9 (хендлеры и
+     сервисы не знают про SQLAlchemy).
+  2. Комментарий в alembic.ini — на английском. Кириллица ломает Alembic: он
+     читает ini в локальной кодировке (cp1252) и падает с UnicodeDecodeError.
+     Единственное вынужденное отступление от правила «комментарии на русском».
+  3. create(...) принимает явные типизированные именованные аргументы, а не
+     Pydantic-схему. Валидация пользовательского ввода будет в
+     utils/validators.py на Этапе 4; репозиторий остаётся «глупым».
+  4. get_by_id ищет по внутреннему целочисленному id (буквальное чтение спеки).
+     Если /view <id> должен принимать public_id (YYYYMMDD-NNN) — поправим на
+     Этапе 7. Сейчас public_id просто хранится.
+  5. list(limit, offset) — страница/пагинация; get_all() — всё (для выгрузки
+     Excel).
+
+ЗАМЕЧЕНО ОТДЕЛЬНО (вне рамок Этапа 1)
+  - Кодировка консоли Windows: loguru не может вывести кириллицу в stdout при
+    cp1252 -> «Logging error in Loguru Handler». На данные в БД/файл не влияет;
+    в Docker/Linux всё в UTF-8, проблемы нет. Если нужен локальный запуск без
+    PYTHONIOENCODING=utf-8 — можно перевести stdout в UTF-8 в utils/logger.py
+    (правка файла Этапа 0, поэтому не смешивалось с Этапом 1).
+
+
+================================================================================
+ЭТАП 2 — КОНФИГ СООБЩЕНИЙ
+================================================================================
+Статус: ВЫПОЛНЕНО.
+Дата отчёта: 2026-10-02
+
+ЧТО ТРЕБУЕТ СПЕКА (раздел 13)
+  1. config/messages.yaml — заполнить все тексты и FAQ.
+  2. Загрузчик YAML в settings.py (или отдельный messages.py).
+  Проверка: тексты читаются, меняются без правки кода.
+
+ИЗМЕНЁННЫЕ ФАЙЛЫ
+  config/messages.yaml ..... заполнен целиком по структуре из раздела 10:
+                             start (greeting, buttons), faq (5 пунктов),
+                             form (12 текстов), admin (5 шаблонов),
+                             errors (3 текста).
+  config/settings.py ....... добавлен загрузчик YAML + Pydantic-модели:
+                             FaqItem, StartButtons, StartMessages,
+                             FormMessages, AdminMessages, ErrorMessages,
+                             Messages; функция _load_messages() и объект
+                             messages. Загрузчик сделан в settings.py, т.к.
+                             целевая структура (раздел 5.2) не содержит
+                             отдельного messages.py.
+
+РЕЗУЛЬТАТ ПРОВЕРОК
+  1. Загрузка и валидация ..... OK
+     messages — объект Messages (Pydantic); все поля считаны из YAML,
+     структура провалидирована (недостающий/лишний ключ падает на старте).
+  2. Тексты .................. OK
+     greeting, кнопки, 5 пунктов FAQ, тексты формы, шаблоны админа, ошибки —
+     совпадают с config/messages.yaml, включая плейсхолдеры {public_id} и т.п.
+  3. Смена без правки кода .... OK
+     Тексты читаются из config/messages.yaml при старте; изменение YAML
+     меняет вывод без правок Python-кода.
+
+ПРИНЯТЫЕ РЕШЕНИЯ / ОТКЛОНЕНИЯ
+  1. Загрузчик размещён в settings.py (не отдельным messages.py) — целевая
+     структура 5.2 не содержит messages.py; спека допускает оба варианта.
+  2. Тексты валидируются Pydantic-моделями (правило №8): при отсутствии
+     нужного ключа приложение падает на старте, а не на первом сообщении.
+  3. Ленивый импорт логгера внутри _load_messages() — иначе циклическая
+     зависимость settings -> logger -> settings.
+  4. messages.yaml читается с encoding="utf-8" явно (в отличие от alembic.ini,
+     который Alembic читает в локальной кодировке) — кириллица безопасна.
+
+
+================================================================================
+ВНЕ ПЛАНА — ФИКС ЛОГИРОВАНИЯ (по запросу владельца)
+================================================================================
+Дата: 2026-10-02
+Статус: ВЫПОЛНЕНО (закрывает пункт «замечено отдельно» из отчётов 1 и 2).
+
+Проблема: на Windows-консоли (cp1252) loguru не мог вывести кириллицу в stdout
+-> «Logging error in Loguru Handler». Данные в БД и файл logs/bot.log не страдали.
+
+Правка: src/utils/logger.py — при инициализации stdout переводится в UTF-8
+(sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace"));
+в Docker/Linux это no-op.
+
+Проверка: python -m src.main без PYTHONIOENCODING — ошибок логирования нет.
+
+Замечание: если сам терминал Windows настроен на cp866, UTF-8-текст может
+отображаться «кракозябрами» — это уже настройка терминала (chcp 65001), не код.
+
+
+================================================================================
+СЛЕДУЮЩИЕ ЭТАПЫ
+================================================================================
+Отчёты по Этапам 3-9 будут добавлены ниже по мере выполнения.
+План этапов — PROJECT_SPEC.md, раздел 13.
+
+

@@ -1,0 +1,51 @@
+"""Абстрактный интерфейс репозитория заявок.
+
+Слой services общается с хранилищем только через этот интерфейс и не знает,
+какая СУБД под ним. Реализация для SQLite — в `sqlite.py`,
+для PostgreSQL появится отдельным классом (смена — одна строка в фабрике).
+"""
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
+
+from src.repositories.models import Application
+
+
+class ApplicationRepository(ABC):
+    """Контракт работы с заявками в хранилище."""
+
+    @abstractmethod
+    async def create(
+        self,
+        *,
+        public_id: str,
+        tg_user_id: int,
+        name: str,
+        contact: str,
+        description: str,
+        tg_username: str | None = None,
+        tech_spec: str | None = None,
+        budget: str | None = None,
+        deadline: str | None = None,
+        extra: str | None = None,
+    ) -> Application:
+        """Создать заявку и вернуть сохранённую запись."""
+
+    @abstractmethod
+    async def get_by_id(self, application_id: int) -> Application | None:
+        """Вернуть заявку по внутреннему id или None, если её нет."""
+
+    @abstractmethod
+    async def list(
+        self, limit: int = 10, offset: int = 0
+    ) -> Sequence[Application]:
+        """Вернуть страницу заявок: новые — первыми."""
+
+    @abstractmethod
+    async def update_status(
+        self, application_id: int, status: str
+    ) -> Application | None:
+        """Сменить статус заявки и вернуть её; None — если заявки нет."""
+
+    @abstractmethod
+    async def get_all(self) -> Sequence[Application]:
+        """Вернуть все заявки (нужно для полной выгрузки в Excel)."""
