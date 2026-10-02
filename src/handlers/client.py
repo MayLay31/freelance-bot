@@ -11,6 +11,7 @@ from src.keyboards.client import cancel_keyboard, confirm_keyboard
 from src.keyboards.common import main_menu
 from src.repositories.base import ApplicationRepository
 from src.services.application import create_application
+from src.services.notifier import notify_new_application
 from src.states.application import ApplicationForm
 from src.utils.logger import logger
 from src.utils.validators import (
@@ -123,6 +124,7 @@ async def process_submit(
 
     await state.clear()
     await message.answer(messages.form.thanks, reply_markup=main_menu())
+    await notify_new_application(message.bot, application)
     logger.info("Анкета завершена: user_id={} public_id={}", message.from_user.id, application.public_id)
 
 
