@@ -6,9 +6,9 @@ from src.repositories.models import Application
 from src.utils.logger import logger
 
 
-async def notify_new_application(bot: Bot, application: Application) -> None:
-    """Отправить владельцу сообщение о новой заявке (шаблон из messages.yaml)."""
-    text = messages.admin.new_application.format(
+def format_application(application: Application) -> str:
+    """Отрисовать шаблон admin.new_application под конкретную заявку."""
+    return messages.admin.new_application.format(
         public_id=application.public_id,
         name=application.name,
         contact=application.contact,
@@ -20,7 +20,11 @@ async def notify_new_application(bot: Bot, application: Application) -> None:
         tg_username=application.tg_username or messages.form.empty,
         tg_user_id=application.tg_user_id,
     )
-    await bot.send_message(settings.admin_tg_id, text)
+
+
+async def notify_new_application(bot: Bot, application: Application) -> None:
+    """Отправить владельцу сообщение о новой заявке."""
+    await bot.send_message(settings.admin_tg_id, format_application(application))
     logger.info(
         "Уведомление админу отправлено: public_id={} admin_id={}",
         application.public_id,

@@ -81,6 +81,18 @@ class SQLiteApplicationRepository(ApplicationRepository):
         )
         return application
 
+    async def get_by_public_id(self, public_id: str) -> Application | None:
+        """Вернуть заявку по публичному идентификатору."""
+        stmt = select(Application).where(Application.public_id == public_id)
+        result = await self._session.execute(stmt)
+        application = result.scalar_one_or_none()
+        logger.info(
+            "Чтение заявки public_id={}: {}",
+            public_id,
+            "найдена" if application else "не найдена",
+        )
+        return application
+
     async def list(self, limit: int = 10, offset: int = 0) -> Sequence[Application]:
         """Вернуть страницу заявок, новые — первыми."""
         stmt = (

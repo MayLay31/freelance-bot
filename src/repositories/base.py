@@ -35,6 +35,10 @@ class ApplicationRepository(ABC):
         """Вернуть заявку по внутреннему id или None, если её нет."""
 
     @abstractmethod
+    async def get_by_public_id(self, public_id: str) -> Application | None:
+        """Вернуть заявку по public_id или None, если её нет."""
+
+    @abstractmethod
     async def list(
         self, limit: int = 10, offset: int = 0
     ) -> Sequence[Application]:
