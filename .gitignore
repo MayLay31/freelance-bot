@@ -23,6 +23,9 @@ logs/*.log
 logs/*.log.*
 terminal_output.md
 
+# Служебные файлы проверок (tests/)
+tests/_result_*.txt
+
 # IDE
 .idea/
 .vscode/
