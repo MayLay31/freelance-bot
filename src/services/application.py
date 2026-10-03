@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from typing import Any
 
+from src.integrations.excel import append_application
 from src.repositories.base import ApplicationRepository
 from src.repositories.models import Application
 from src.utils.logger import logger
@@ -37,6 +38,16 @@ async def create_application(
         public_id,
         tg_user_id,
     )
+
+    # Excel — необязательный дубль: его сбой не должен терять заявку из БД
+    try:
+        append_application(application)
+    except Exception:
+        logger.exception(
+            "Excel не обновлён (заявка сохранена в БД): public_id={}",
+            application.public_id,
+        )
+
     return application
 
 
