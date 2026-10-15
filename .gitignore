@@ -22,6 +22,7 @@ data/*.xlsx
 logs/*.log
 logs/*.log.*
 terminal_output.md
+STAGE_REPORTS.txt
 
 # Служебные файлы проверок (tests/)
 tests/_result_*.txt

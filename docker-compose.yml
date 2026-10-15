@@ -3,6 +3,9 @@ services:
     build: .
     container_name: freelance-bot
     restart: unless-stopped
+    # Сначала применяем миграции, потом запускаем бота —
+    # чтобы контейнер поднимался на чистой машине (без готовой БД).
+    command: sh -c "alembic upgrade head && python -m src.main"
     env_file:
       - .env
     volumes:
