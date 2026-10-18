@@ -1,0 +1,44 @@
+# Что НЕ попадает в контекст сборки Docker (и, значит, в образ).
+#
+# Зачем: Dockerfile копирует проект целиком (`COPY . .`). Без этого файла
+# в образ запекались бы секреты (.env с BOT_TOKEN), локальное venv,
+# боевая БД и логи с персональными данными клиентов.
+# В .env секреты НЕ нужны внутри образа: docker-compose отдаёт их
+# во время запуска через `env_file: .env`, а data/ и logs/ — тома.
+
+# --- Секреты ---
+.env
+.env.*
+!.env.example
+
+# --- Виртуальное окружение и кэши Python ---
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Данные и логи (в образе не нужны, монтируются томами) ---
+data/
+logs/
+
+# --- Git и служебные файлы проверок ---
+.git/
+.gitignore
+terminal_output.md
+STAGE_REPORTS.txt
+tests/_result_*.txt
+
+# --- IDE и ОС ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

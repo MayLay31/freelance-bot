@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from config.settings import settings
-from src.repositories.base import ApplicationRepository
+from src.repositories.base import ApplicationRepository, PublicIdConflictError
 from src.repositories.models import Application
 from src.utils.logger import logger
 
@@ -63,7 +64,16 @@ class SQLiteApplicationRepository(ApplicationRepository):
             extra=extra,
         )
         self._session.add(application)
-        await self._session.commit()
+        try:
+            await self._session.commit()
+        except IntegrityError as exc:
+            # Откат обязателен: без него сессия останется в состоянии
+            # «нужен rollback» и следующий запрос в этом же апдейте упадёт.
+            await self._session.rollback()
+            # Единственный unique-констрейнт в таблице — public_id.
+            if "public_id" in str(exc.orig):
+                raise PublicIdConflictError(public_id) from exc
+            raise
         # DEBUG: бизнес-событие «заявка создана» со всеми деталями логирует
         # сервис (INFO); здесь — только низкоуровневый след записи в БД.
         logger.debug(
@@ -92,6 +102,16 @@ class SQLiteApplicationRepository(ApplicationRepository):
             "найдена" if application else "не найдена",
         )
         return application
+
+    async def get_public_ids(self, prefix: str) -> Sequence[str]:
+        """Вернуть public_id, начинающиеся с prefix (без чтения целых строк)."""
+        stmt = select(Application.public_id).where(
+            Application.public_id.startswith(prefix)
+        )
+        result = await self._session.execute(stmt)
+        public_ids = list(result.scalars().all())
+        logger.info("Номера заявок по префиксу {}: {} шт.", prefix, len(public_ids))
+        return public_ids
 
     async def list(self, limit: int = 10, offset: int = 0) -> Sequence[Application]:
         """Вернуть страницу заявок, новые — первыми."""

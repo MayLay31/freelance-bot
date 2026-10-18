@@ -1,4 +1,5 @@
 """Выгрузка заявок в Excel (openpyxl) — человекочитаемый дубль БД."""
+import asyncio
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -43,6 +44,18 @@ FIELDS = [
     "status",
 ]
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+# openpyxl — блокирующая библиотека: работу с файлом уводим в поток, а сами
+# записи сериализуем локом, чтобы два потока не перетирали один .xlsx.
+_WRITE_LOCK: asyncio.Lock | None = None
+
+
+def _write_lock() -> asyncio.Lock:
+    """Вернуть общий лок записи Excel (создаётся лениво, вне event loop)."""
+    global _WRITE_LOCK
+    if _WRITE_LOCK is None:
+        _WRITE_LOCK = asyncio.Lock()
+    return _WRITE_LOCK
 
 
 def _row_values(application: Application) -> list[str | int]:
@@ -99,3 +112,19 @@ def append_application(application: Application, path: Path | None = None) -> No
     worksheet.append(_row_values(application))
     workbook.save(target)
     logger.info("Excel обновлён: {} (public_id={})", target, application.public_id)
+
+
+async def append_application_async(
+    application: Application, path: Path | None = None
+) -> None:
+    """Дописать заявку, не блокируя event loop (openpyxl работает в потоке)."""
+    async with _write_lock():
+        await asyncio.to_thread(append_application, application, path)
+
+
+async def write_all_async(
+    applications: Sequence[Application], path: Path | None = None
+) -> None:
+    """Пересобрать Excel, не блокируя event loop (openpyxl работает в потоке)."""
+    async with _write_lock():
+        await asyncio.to_thread(write_all, applications, path)

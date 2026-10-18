@@ -45,8 +45,8 @@ from tests.common import (  # noqa: E402
 CHECK_EXCEL = "data/_check.xlsx"
 
 
-def _broken_excel(*args, **kwargs):
-    """Имитация сбоя Excel."""
+async def _broken_excel(*args, **kwargs):
+    """Имитация сбоя Excel (асинхронная, как append_application_async)."""
     raise RuntimeError("excel down")
 
 
@@ -165,8 +165,8 @@ async def main() -> None:
 
     # 6b) Excel упал — заявка в БД не теряется
     async with temp_repository() as repo:
-        original = service_module.append_application
-        service_module.append_application = _broken_excel
+        original = service_module.append_application_async
+        service_module.append_application_async = _broken_excel
         try:
             created = await service_module.create_application(
                 repo,
@@ -183,7 +183,7 @@ async def main() -> None:
                 tg_username=None,
             )
         finally:
-            service_module.append_application = original
+            service_module.append_application_async = original
         report.check("EXCEL_FAIL_SWALLOWED", created.public_id is not None)
         report.check("EXCEL_FAIL_KEEPS_APPLICATION", len(await repo.get_all()) == 1)
 

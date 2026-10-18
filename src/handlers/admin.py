@@ -5,7 +5,7 @@ from aiogram.types import Message
 
 from config.settings import messages, settings
 from src.filters.admin import IsAdmin
-from src.integrations.excel import write_all
+from src.integrations.excel import write_all_async
 from src.repositories.base import ApplicationRepository
 from src.repositories.models import Application
 from src.services.notifier import format_application
@@ -98,5 +98,5 @@ async def cmd_export(message: Message, repo: ApplicationRepository) -> None:
     """Пересобрать Excel из БД целиком."""
     logger.info("Команда /export от admin_id={}", message.from_user.id)
     applications = await repo.get_all()
-    write_all(applications)
+    await write_all_async(applications)
     await message.answer(messages.admin.export_done.format(path=settings.excel_path))

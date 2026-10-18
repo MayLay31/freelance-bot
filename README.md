@@ -80,6 +80,10 @@ docker compose logs -f
 Контейнер сам применяет миграции (`alembic upgrade head`) и запускает бота.
 Данные и логи сохраняются в `data/` и `logs/` (смонтированы томами).
 
+Секреты в образ **не попадают**: `.dockerignore` исключает `.env`, `venv/`,
+`data/` и `logs/` из контекста сборки, а `docker-compose.yml` передаёт
+переменные из `.env` во время запуска (`env_file`).
+
 ## Локальный запуск (без Docker)
 
 ```bash
@@ -115,6 +119,7 @@ python -m src.main
 python -m tests.check_pipeline     # анкета -> БД -> Excel -> уведомление
 python -m tests.check_admin        # /list, /view, /status, /export
 python -m tests.check_antispam     # антиспам и error-handler
+python -m tests.check_concurrency  # параллельные заявки: public_id не дублируется
 ```
 
 Результаты печатаются и сохраняются в `tests/_result_*.txt`; подробнее — `tests/README.md`.

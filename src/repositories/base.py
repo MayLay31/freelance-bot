@@ -10,6 +10,15 @@ from collections.abc import Sequence
 from src.repositories.models import Application
 
 
+class PublicIdConflictError(Exception):
+    """public_id уже занят: гонка при выдаче номера, заявку нужно пересоздать."""
+
+    def __init__(self, public_id: str) -> None:
+        """Запомнить конфликтный идентификатор для логов и повтора."""
+        super().__init__(f"public_id already exists: {public_id}")
+        self.public_id = public_id
+
+
 class ApplicationRepository(ABC):
     """Контракт работы с заявками в хранилище."""
 
@@ -37,6 +46,10 @@ class ApplicationRepository(ABC):
     @abstractmethod
     async def get_by_public_id(self, public_id: str) -> Application | None:
         """Вернуть заявку по public_id или None, если её нет."""
+
+    @abstractmethod
+    async def get_public_ids(self, prefix: str) -> Sequence[str]:
+        """Вернуть public_id, начинающиеся с prefix (для выдачи нового номера)."""
 
     @abstractmethod
     async def list(
