@@ -14,7 +14,7 @@
 ## 🚀 Быстрый старт (Docker)
 
 ```bash
-it clone https://github.com/MayLay31/freelance-bot && cd freelance-bot
+git clone https://github.com/MayLay31/freelance-bot && cd freelance-bot
 cp .env.example .env        # заполнить BOT_TOKEN и ADMIN_TG_ID
 docker compose up --build -d
 docker compose logs -f
